@@ -27,15 +27,18 @@ namespace WebNangCao_MVC_Model.Validators
         public RegisterValidator(IStringLocalizer<SharedResource> localizer)
         {
             RuleFor(x => x.Name)
-                .NotEmpty().WithMessage(x => localizer["ValRequireName"]);
+                .NotEmpty().WithMessage(x => localizer["ValRequireName"])
+                .MaximumLength(100).WithMessage(x => localizer["ValNameTooLong"]);
 
             RuleFor(x => x.Username)
                 .NotEmpty().WithMessage(x => localizer["ValRequireUsername"])
-                .MinimumLength(3).WithMessage(x => localizer["ValUsernameMinLength"]);
+                .MinimumLength(3).WithMessage(x => localizer["ValUsernameMinLength"])
+                .MaximumLength(50).WithMessage(x => localizer["ValUsernameTooLong"]);
 
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage(x => localizer["ValRequireEmail"])
-                .EmailAddress().WithMessage(x => localizer["ValInvalidEmail"]);
+                .EmailAddress().WithMessage(x => localizer["ValInvalidEmail"])
+                .MaximumLength(150).WithMessage(x => localizer["ValEmailTooLong"]);
 
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage(x => localizer["ValRequirePassword"])

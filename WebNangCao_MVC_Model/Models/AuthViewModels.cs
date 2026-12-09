@@ -20,6 +20,7 @@
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string ConfirmPassword { get; set; } = string.Empty;
-        public string Role { get; set; } = "student";
+        // Đã loại bỏ thuộc tính Role khỏi RegisterViewModel để chặn Mass Assignment / Leo thang đặc quyền.
+        // Vai trò của tài khoản mới đăng ký luôn được server gán cứng là "student" trong AccountController.
     }
 }
