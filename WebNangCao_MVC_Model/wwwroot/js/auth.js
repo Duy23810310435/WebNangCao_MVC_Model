@@ -6,11 +6,13 @@ function switchTab(tabName) {
     const registerForm = document.getElementById('tab-content-register');
     const loginBtn = document.getElementById('btn-tab-login');
     const registerBtn = document.getElementById('btn-tab-register');
+    const roleWrapper = document.getElementById('roleWrapper');
 
     // 2. Xử lý Logic ẩn/hiện Form
     if (tabName === 'login') {
         loginForm.classList.remove('hidden');
         registerForm.classList.add('hidden');
+        if (roleWrapper) roleWrapper.classList.remove('hidden');
 
         // Style cho nút
         loginBtn.classList.add('active');
@@ -18,6 +20,8 @@ function switchTab(tabName) {
     } else {
         loginForm.classList.add('hidden');
         registerForm.classList.remove('hidden');
+        // Khi đăng ký, không hiển thị bộ chọn vai trò vì hệ thống luôn gán cứng vai trò "student" phía server
+        if (roleWrapper) roleWrapper.classList.add('hidden');
 
         // Style cho nút
         registerBtn.classList.add('active');
@@ -67,11 +71,9 @@ function selectRole(value, text, iconName) {
         activeCheck.style.opacity = '1';
     }
 
-    // d. Cập nhật Input ẩn
+    // d. Cập nhật Input ẩn cho form Đăng nhập (không truyền Role ở form Đăng ký để chặn Mass Assignment)
     const inputLogin = document.getElementById('input-role-login');
-    const inputRegister = document.getElementById('input-role-register');
     if (inputLogin) inputLogin.value = value;
-    if (inputRegister) inputRegister.value = value;
 
     // e. Khởi động hệ thống chặn Admin đăng ký
     handleAdminSecurity(value);
@@ -103,7 +105,7 @@ document.addEventListener('click', function (event) {
     const options = document.getElementById('roleOptions');
 
     // Nếu click không nằm trong dropdown thì đóng nó
-    if (!dropdown.contains(event.target)) {
+    if (dropdown && options && !dropdown.contains(event.target)) {
         dropdown.classList.remove('open');
         options.classList.remove('active');
     }
