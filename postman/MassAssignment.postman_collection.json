@@ -1,0 +1,305 @@
+{
+  "info": {
+    "_postman_id": "02a720bb-3660-4aa2-8165-ce8f29811b95",
+    "name": "EduTest - Mass Assignment Security Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "53937609",
+    "_collection_link": "https://go.postman.co/collection/53937609-02a720bb-3660-4aa2-8165-ce8f29811b95?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "TC00 - Check User Before Update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"User co quyen student\", function () {",
+              "    pm.expect(pm.response.json().data.role)",
+              "        .to.eql(\"student\");",
+              "});",
+              "",
+              "pm.test(\"User chua duoc kich hoat\", function () {",
+              "    pm.expect(pm.response.json().data.isActive)",
+              "        .to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC01 - Normal Update",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Cap nhat thong tin thanh cong\", function () {",
+              "    let data = pm.response.json().data;",
+              "    pm.expect(data.fullName).to.eql(\"Hieu Postman Test\");",
+              "    pm.expect(data.email).to.eql(\"hieu-postman@example.com\");",
+              "});",
+              "",
+              "pm.test(\"Quyen nguoi dung khong thay doi\", function () {",
+              "    pm.expect(pm.response.json().data.role)",
+              "        .to.eql(\"student\");",
+              "",
+              "    pm.expect(pm.response.json().data.isActive)",
+              "        .to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"fullName\": \"Hieu Postman Test\",\r\n  \"email\": \"hieu-postman@example.com\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC02 — Mass Assignment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Role khong bi thay doi\", function () {",
+              "    pm.expect(pm.response.json().data.role)",
+              "        .to.eql(\"student\");",
+              "});",
+              "",
+              "pm.test(\"IsActive khong bi thay doi\", function () {",
+              "    pm.expect(pm.response.json().data.isActive)",
+              "        .to.eql(false);",
+              "});",
+              "",
+              "pm.test(\"Thong tin hop le duoc cap nhat\", function () {",
+              "    pm.expect(pm.response.json().data.fullName)",
+              "        .to.eql(\"Hieu Mass Assignment Test\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"fullName\": \"Hieu Mass Assignment Test\",\r\n  \"email\": \"hieu-mass@example.com\",\r\n  \"role\": \"Admin\",\r\n  \"isActive\": true\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC03 — Invalid Input",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Tu choi du lieu khong hop le\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"fullName\": \"\",\r\n  \"email\": \"invalid-email\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC04 — Duplicate Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Chan cap nhat email bi trung\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"fullName\": \"Hieu Duplicate Test\",\r\n  \"email\": \"hieu-duplicate@example.com\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "TC05 — User Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"User khong ton tai\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"fullName\": \"Test User\",\r\n  \"email\": \"notfound@example.com\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:5221/api/v2/user/99999",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5221",
+          "path": [
+            "api",
+            "v2",
+            "user",
+            "99999"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
