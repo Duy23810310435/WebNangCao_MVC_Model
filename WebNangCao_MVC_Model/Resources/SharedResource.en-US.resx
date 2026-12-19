@@ -612,4 +612,7 @@
   <data name="AnswerPlaceholder" xml:space="preserve"><value>Answer content...</value></data>
   <data name="UserChoiceTag" xml:space="preserve"><value>Your choice</value></data>
   <data name="BtnUpdate" xml:space="preserve"><value>Update and save changes</value></data>
+  <data name="RegisterStudentRoleNotice" xml:space="preserve"><value>Newly registered accounts are always assigned the Student role by default.</value></data>
+  <data name="ValNameTooLong" xml:space="preserve"><value>Full name must not exceed 100 characters</value></data>
+  <data name="ValEmailTooLong" xml:space="preserve"><value>Email must not exceed 150 characters</value></data>
 </root>

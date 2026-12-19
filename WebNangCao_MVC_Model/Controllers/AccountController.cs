@@ -230,22 +230,37 @@ else
         [HttpPost]
         public async Task<IActionResult> Register(AuthViewModels model)
         {
+            model ??= new AuthViewModels();
+            model.Register ??= new RegisterViewModel();
+
+            // Chuẩn hóa dữ liệu đầu vào (loại bỏ khoảng trắng thừa đầu/cuối)
+            model.Register.Name = model.Register.Name?.Trim() ?? string.Empty;
+            model.Register.Username = model.Register.Username?.Trim() ?? string.Empty;
+            model.Register.Email = model.Register.Email?.Trim() ?? string.Empty;
 
             // BƯỚC 1: KIỂM TRA LỖI FORM ĐĂNG KÝ
             ValidationResult result = _registerValidator.Validate(model.Register);
             var config = await _context.SystemConfigs.AsNoTracking().FirstOrDefaultAsync();
             int minPass = config?.MinPasswordLength ?? 6;
-            ViewBag.MinPassLength = minPass; 
-            if (model.Register.Password != null && model.Register.Password.Length < minPass)
+            ViewBag.MinPassLength = minPass;
+
+            bool hasMinPassError = false;
+            if (!string.IsNullOrEmpty(model.Register.Password) && model.Register.Password.Length < minPass)
             {
                 ModelState.AddModelError("Register.Password", _localizer["ErrMinPasswordLen", minPass]);
-                result.Errors.Add(new ValidationFailure("Password", "Lỗi độ dài")); 
+                result.Errors.Add(new ValidationFailure("Password", "Lỗi độ dài"));
+                hasMinPassError = true;
             }
+
             if (!result.IsValid)
             {
                 foreach (var error in result.Errors)
                 {
-                    if(error.PropertyName != "Password") // Tránh in trùng lỗi mật khẩu mình vừa tự add// Tương tự, map lỗi vào thuộc tính Register (VD: Register.Name, Register.Email)
+                    if (hasMinPassError && error.PropertyName == "Password")
+                    {
+                        continue; // Tránh in trùng lỗi độ dài mật khẩu đã thêm ở trên
+                    }
+
                     ModelState.AddModelError($"Register.{error.PropertyName}", error.ErrorMessage);
                 }
 
@@ -253,80 +268,85 @@ else
                 return View("Index", model);
             }
 
-            //Bước 4: thêm tài khoản mới vào PostGreSQL
-            bool isExist = _context.Users.Any(u => u.Username == model.Register.Username || u.Email == model.Register.Email);
+            // BƯỚC 2: KIỂM TRA TRÙNG USERNAME HOẶC EMAIL (KHÔNG PHÂN BIỆT CHỮ HOA/THƯỜNG)
+            string normalizedUsername = model.Register.Username.ToLower();
+            string normalizedEmail = model.Register.Email.ToLower();
+
+            bool isExist = await _context.Users.AnyAsync(u =>
+                u.Username.ToLower() == normalizedUsername ||
+                u.Email.ToLower() == normalizedEmail);
+
             if (isExist)
             {
                 ModelState.AddModelError("Register.Username", _localizer["ErrUserExist"]);
                 model.ActiveTab = "register";
                 return View("Index", model);
             }
-            // Tạo đối tượng User mới từ dữ liệu form gửi lên
-            //Băm dữ liệu trước khi đưa vào database
+
+            // BƯỚC 3: TẠO TÀI KHOẢN MỚI - CHỐNG MASS ASSIGNMENT / LEO THANG ĐẶC QUYỀN
+            // Tuyệt đối không nhận Role hay IsActive từ dữ liệu client gửi lên.
+            // Mọi tài khoản tự đăng ký luôn được server gán cứng Role = "student" và IsActive = false (chờ Admin duyệt).
             string hashPassword = BCrypt.Net.BCrypt.HashPassword(model.Register.Password);
             var newUser = new User
             {
                 FullName = model.Register.Name,
                 Username = model.Register.Username,
-                Email = model.Register.Email, 
+                Email = model.Register.Email,
                 PasswordHash = hashPassword,
-                Role = model.Register.Role ?? "student",
-                IsActive = false
+                Role = "student",
+                IsActive = false,
+                IsBanned = false,
+                CreatedAt = DateTime.UtcNow
             };
-            //nếu chưa có tài khoản nào thì sẽ tạo và lưu dữ liệu vào Database
-            // Lưu xuống Database
+
             _context.Users.Add(newUser);
-            _context.SaveChanges();
-            //tự động gắn sinh viên vào lớp học đầu tiên dưới dạng mặc định
-            if (newUser.Role == "student")
-            {
-                // Tìm lớp học đầu tiên (Lớp Tiếng Anh IT K12 do Seed data tạo)
-                var defaultGroup = _context.Groups.FirstOrDefault();
+            await _context.SaveChangesAsync();
 
-                if (defaultGroup != null)
+            // Tự động gắn sinh viên mới vào lớp học mặc định (Lớp Tiếng Anh IT K12 do Seed data tạo, nếu có)
+            var defaultGroup = await _context.Groups.FirstOrDefaultAsync();
+            if (defaultGroup != null)
+            {
+                var userGroup = new UserGroup
                 {
-                    var userGroup = new UserGroup
-                    {
-                        UserId = newUser.Id, // EF Core đã tự sinh ID cho newUser ở hàm SaveChangesAsync phía trên
-                        GroupId = defaultGroup.Id,
-                        JoinedAt = DateTime.UtcNow
-                    };
+                    UserId = newUser.Id,
+                    GroupId = defaultGroup.Id,
+                    JoinedAt = DateTime.UtcNow
+                };
 
-                    _context.UserGroups.Add(userGroup);
-                    await _context.SaveChangesAsync(); // Lưu bảng trung gian vào DB
-            if (newUser.IsActive == false)
+                _context.UserGroups.Add(userGroup);
+                await _context.SaveChangesAsync();
+            }
+
+            // CHỐT CHẶN BẢO MẬT: Đặt ngoài khối if (defaultGroup != null) để đảm bảo tài khoản chưa được duyệt
+            // (IsActive == false) luôn phải chờ Admin phê duyệt, không bao giờ bị tự động SignInAsync.
+            if (!newUser.IsActive)
             {
+                ModelState.Clear();
                 ModelState.AddModelError("Login.UsernameOrEmail", _localizer["MsgRegisterSuccessWaitApprove"]);
                 model.ActiveTab = "login"; // Ép giao diện quay về tab Đăng nhập
-                return View("Index", model); // Đẩy về trang chủ luôn, không cho chạy xuống dưới nữa!
-            }
-                }
+                return View("Index", model);
             }
 
-            //tạo thẻ căn cước (Claims lưu vào COOKIE) sau khi đăng ký xong
+            // Chỉ thực thi nếu chính sách hệ thống cho phép tự kích hoạt (vai trò luôn là student)
             var claims = new List<Claim>
             {
-                new Claim(ClaimTypes.NameIdentifier, newUser.Id.ToString()), //Lưu UserId để sau này còn truy xuất dữ liệu theo UserId
-                new Claim(ClaimTypes.Name, newUser.FullName), //Lưu FullName để hiển thị trên giao diện
-                new Claim(ClaimTypes.Role, newUser.Role) //Lưu Role để phân quyền truy cập các trang sau này
+                new Claim(ClaimTypes.NameIdentifier, newUser.Id.ToString()),
+                new Claim(ClaimTypes.Name, newUser.FullName),
+                new Claim(ClaimTypes.Role, "student")
             };
-            //đăng nhập và lưu Cookie xuống trình duyệt
-            var clamsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+            var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var authProperties = new AuthenticationProperties
             {
-                IsPersistent = true //nhớ đăng nhập (F5 không bị văng về login)
+                IsPersistent = true
             };
-            //Đăng nhập và lưu Cookie xuống trình duyệt
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(clamsIdentity), authProperties);
-            // Đăng ký xong, điều hướng vào thẳng Dashboard tương ứng
-            if (newUser.Role == "student")
-            {
-                return RedirectToAction("Dashboard", "Student");
-            }
-            else
-            {
-                return RedirectToAction("Dashboard", "Instructor");
-            }
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(claimsIdentity),
+                authProperties);
+
+            return RedirectToAction("Dashboard", "Student");
         }
         //Thủ tục khi Đăng xuất tài khoản và tiêu hủy Cookie
         [HttpGet]

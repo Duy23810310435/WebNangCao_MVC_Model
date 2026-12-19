@@ -615,4 +615,7 @@
   <data name="AnswerPlaceholder" xml:space="preserve"><value>Nội dung đáp án...</value></data>
   <data name="UserChoiceTag" xml:space="preserve"><value>Lựa chọn của bạn</value></data>
   <data name="BtnUpdate" xml:space="preserve"><value>Cập nhật và lưu thay đổi</value></data>
+  <data name="RegisterStudentRoleNotice" xml:space="preserve"><value>Tài khoản đăng ký mới luôn được gán mặc định vai trò Học viên (student).</value></data>
+  <data name="ValNameTooLong" xml:space="preserve"><value>Họ và tên không được vượt quá 100 ký tự</value></data>
+  <data name="ValEmailTooLong" xml:space="preserve"><value>Email không được vượt quá 150 ký tự</value></data>
 </root>

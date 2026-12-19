@@ -15,7 +15,7 @@
 <body>
 
     <div class="auth-container">
-        <div class="role-wrapper">
+        <div class="role-wrapper @(Model.ActiveTab == "register" ? "hidden" : "")" id="roleWrapper">
             <div class="role-dropdown" id="roleDropdown" onclick="toggleRoleList()">
                 <div class="role-selected">
                     <div class="role-info">
@@ -98,7 +98,10 @@
 
         <div id="tab-content-register" class="@(Model.ActiveTab == "register" ? "" : "hidden")">
             <form asp-controller="Account" asp-action="Register" method="post" novalidate>
-                <input type="hidden" asp-for="Register.Role" id="input-role-register" value="student" />
+                <div class="register-role-notice">
+                    <i data-lucide="shield-check" class="notice-icon"></i>
+                    <span>@Localizer["RegisterStudentRoleNotice"]</span>
+                </div>
                 @if (!ViewData.ModelState.IsValid && Model.ActiveTab == "register")
                 {
                     <div class="validation-summary"><span class="text-danger">@Localizer["RegisterError"]</span></div>
