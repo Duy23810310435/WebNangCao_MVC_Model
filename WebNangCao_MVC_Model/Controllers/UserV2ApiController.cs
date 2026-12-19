@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -7,8 +8,8 @@ using WebNangCao_MVC_Model.DTOs;
 namespace WebNangCao_MVC_Model.Controllers
 {
     /// <summary>
-    /// Controller API phiên bản 2 (an toàn) cho thao tác hồ sơ người dùng.
-    /// Được tách riêng khỏi API v1 (/api/user/{id}) để đối chiếu trực tiếp hiệu quả vá lỗ hổng Mass Assignment.
+    /// Controller API phiên bản 2 (an toàn - áp dụng Whitelist / Allow-list) cho thao tác hồ sơ người dùng.
+    /// Đối chiếu trực tiếp với API v1 dính lỗi Mass Assignment tại UserV1ApiController (PUT /api/user/{id}).
     /// </summary>
     [ApiController]
     [Route("api/v2/user")]
@@ -85,16 +86,6 @@ namespace WebNangCao_MVC_Model.Controllers
                 return BadRequest(ModelState);
             }
 
-            var user = await _context.Users.FindAsync(id);
-            if (user == null)
-            {
-                return NotFound(new
-                {
-                    success = false,
-                    message = $"Không tìm thấy người dùng với ID = {id}."
-                });
-            }
-
             string normalizedFullName = (dto.FullName ?? string.Empty).Trim();
             string normalizedEmail = (dto.Email ?? string.Empty).Trim();
 
@@ -107,10 +98,33 @@ namespace WebNangCao_MVC_Model.Controllers
                 });
             }
 
+            // Gia cố thêm sau khi Trim(): EmailAddressAttribute mặc định của .NET vẫn cho qua chuỗi chứa khoảng trắng (VD: "a @b.com")
+            if (string.IsNullOrWhiteSpace(normalizedEmail)
+                || normalizedEmail.Any(char.IsWhiteSpace)
+                || !new EmailAddressAttribute().IsValid(normalizedEmail))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Địa chỉ Email không đúng định dạng."
+                });
+            }
+
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = $"Không tìm thấy người dùng với ID = {id}."
+                });
+            }
+
             // Kiểm tra trùng Email với tài khoản khác (không phân biệt hoa/thường)
             // nhằm tránh lỗi 500 do vi phạm Unique Index trên cột Email của PostgreSQL
+            string normalizedEmailLower = normalizedEmail.ToLower();
             bool emailExists = await _context.Users.AnyAsync(u =>
-                u.Id != id && u.Email.ToLower() == normalizedEmail.ToLower());
+                u.Id != id && u.Email.ToLower() == normalizedEmailLower);
 
             if (emailExists)
             {
